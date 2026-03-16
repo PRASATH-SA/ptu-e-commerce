@@ -13,10 +13,15 @@ router.post('/create-payment-intent', protect, async (req, res) => {
   try {
     const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
     if (!cart?.items?.length) return res.status(400).json({ message: 'Cart is empty' });
+    const isPTU = req.user.college && req.user.college.toUpperCase().includes('PTU');
     let amount = 0;
     for (const ci of cart.items) {
-      if (ci.product?.status === 'active') amount += ci.product.price * ci.quantity * 100; // Stripe uses cents
+      if (ci.product?.status === 'active') {
+        const price = (ci.product.isDigital && isPTU) ? 0 : ci.product.price;
+        amount += price * ci.quantity * 100; // Stripe uses cents
+      }
     }
+    if (amount === 0) return res.json({ free: true });
     if (amount < 50) return res.status(400).json({ message: 'Minimum amount is 0.50' });
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(amount),

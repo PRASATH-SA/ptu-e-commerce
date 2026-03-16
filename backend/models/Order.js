@@ -6,6 +6,7 @@ const orderItemSchema = new mongoose.Schema({
   price: Number,
   quantity: { type: Number, default: 1 },
   image: String,
+  isDigital: { type: Boolean, default: false },
 });
 
 const orderSchema = new mongoose.Schema(

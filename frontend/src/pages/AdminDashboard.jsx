@@ -9,7 +9,7 @@ export default function AdminDashboard() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('products');
-  const [postForm, setPostForm] = useState({ title: '', description: '', specification: '', category: 'books', price: '', condition: 'new', location: '' });
+  const [postForm, setPostForm] = useState({ title: '', description: '', specification: '', category: 'books', price: '', condition: 'new', location: '', isDigital: false, downloadUrl: '' });
   const [imageFile, setImageFile] = useState(null);
   const [posting, setPosting] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -54,7 +54,7 @@ export default function AdminDashboard() {
         toast.success('Product created successfully!');
       }
       
-      setPostForm({ title: '', description: '', specification: '', category: 'books', price: '', condition: 'new', location: '' });
+      setPostForm({ title: '', description: '', specification: '', category: 'books', price: '', condition: 'new', location: '', isDigital: false, downloadUrl: '' });
       setImageFile(null);
       setEditingProduct(null);
       const [newProducts] = await Promise.all([
@@ -88,7 +88,9 @@ export default function AdminDashboard() {
       category: product.category,
       price: product.price,
       condition: product.condition || 'new',
-      location: product.location || ''
+      location: product.location || '',
+      isDigital: product.isDigital || false,
+      downloadUrl: product.downloadUrl || ''
     });
     setTab('add-product');
   };
@@ -199,6 +201,7 @@ export default function AdminDashboard() {
               <select value={postForm.category} onChange={(e) => setPostForm((p) => ({ ...p, category: e.target.value }))} className="px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none">
                 <option value="books">Books</option>
                 <option value="notes">Notes</option>
+                <option value="question_papers">Question Papers</option>
                 <option value="reusable">Reusable</option>
                 <option value="chairs">Chairs</option>
                 <option value="table">Table</option>
@@ -212,6 +215,26 @@ export default function AdminDashboard() {
               </select>
             </div>
             <input type="number" placeholder="Price (₹)" value={postForm.price} onChange={(e) => setPostForm((p) => ({ ...p, price: e.target.value }))} className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none" min="0" step="1" required />
+            <div className="flex items-center gap-2 px-1">
+              <input 
+                type="checkbox" 
+                id="isDigital" 
+                checked={postForm.isDigital} 
+                onChange={(e) => setPostForm((p) => ({ ...p, isDigital: e.target.checked }))} 
+                className="w-4 h-4 text-ptu-navy border-surface-300 rounded focus:ring-ptu-navy"
+              />
+              <label htmlFor="isDigital" className="text-sm font-medium text-surface-700">Digital Product (Downloadable)</label>
+            </div>
+            {postForm.isDigital && (
+              <input 
+                type="text" 
+                placeholder="Download URL (e.g. Google Drive link)" 
+                value={postForm.downloadUrl} 
+                onChange={(e) => setPostForm((p) => ({ ...p, downloadUrl: e.target.value }))} 
+                className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none" 
+                required={postForm.isDigital}
+              />
+            )}
             <div className="flex flex-col gap-1">
               <label className="text-sm text-surface-600 font-medium">Product Image (ImgBB)</label>
               <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files[0])} className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none" />

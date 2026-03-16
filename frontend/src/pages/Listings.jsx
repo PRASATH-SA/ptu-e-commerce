@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
-const categories = [{ key: '', label: 'All' }, { key: 'books', label: 'Books' }, { key: 'notes', label: 'Notes' }, { key: 'reusable', label: 'Reusable' }, { key: 'chairs', label: 'Chairs' }, { key: 'table', label: 'Tables' }, { key: 'others', label: 'Others' }];
+const categories = [{ key: '', label: 'All' }, { key: 'books', label: 'Books' }, { key: 'notes', label: 'Notes' }, { key: 'question_papers', label: 'Question Papers' }, { key: 'reusable', label: 'Reusable' }, { key: 'chairs', label: 'Chairs' }, { key: 'table', label: 'Tables' }, { key: 'others', label: 'Others' }];
 const placeholder = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=300&fit=crop';
 
 export default function Listings() {

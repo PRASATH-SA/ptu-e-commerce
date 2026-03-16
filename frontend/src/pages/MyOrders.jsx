@@ -13,6 +13,17 @@ export default function MyOrders() {
     api.get('/orders').then(setOrders).catch(() => setOrders([])).finally(() => setLoading(false));
   }, []);
 
+  const handleDownload = async (productId) => {
+    try {
+      const data = await api.get(`/products/${productId}/download`);
+      if (data.downloadUrl) {
+        window.open(data.downloadUrl, '_blank');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Download failed');
+    }
+  };
+
   if (loading) {
     return (
       <div className="container-custom py-12">
@@ -49,7 +60,18 @@ export default function MyOrders() {
               <ul className="space-y-1 mb-3">
                 {(o.items || []).map((item, idx) => (
                   <li key={idx} className="text-sm flex justify-between">
-                    <span className="line-clamp-1">{item.title} × {item.quantity}</span>
+                    <div className="flex flex-col">
+                      <span className="line-clamp-1">{item.title} × {item.quantity}</span>
+                      {item.isDigital && o.paymentStatus === 'paid' && (
+                        <button 
+                          onClick={() => handleDownload(item.product)} 
+                          className="text-xs text-ptu-navy font-semibold hover:underline mt-1 w-fit flex items-center gap-1"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                          Download
+                        </button>
+                      )}
+                    </div>
                     <span className="text-ptu-gold font-medium">₹{item.price * item.quantity}</span>
                   </li>
                 ))}

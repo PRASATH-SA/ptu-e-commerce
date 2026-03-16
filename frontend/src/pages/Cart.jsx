@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
 const placeholder = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=200&h=150&fit=crop';
@@ -10,6 +11,8 @@ export default function Cart() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(null);
+  const { user } = useAuth();
+  const isPTU = user?.college?.toUpperCase().includes('PTU');
 
   const loadCart = () => {
     api.get('/cart').then((data) => setItems(data.items || [])).catch(() => setItems([])).finally(() => setLoading(false));
@@ -45,7 +48,10 @@ export default function Cart() {
     }
   };
 
-  const subtotal = items.reduce((s, i) => s + (i.product?.price || 0) * (i.quantity || 0), 0);
+  const subtotal = items.reduce((s, i) => {
+    const price = (i.product?.isDigital && isPTU) ? 0 : (i.product?.price || 0);
+    return s + price * (i.quantity || 0);
+  }, 0);
 
   if (loading) {
     return (
@@ -87,7 +93,16 @@ export default function Cart() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <Link to={`/product/${item.product?._id}`} className="font-semibold text-surface-900 hover:text-ptu-gold line-clamp-2">{item.product?.title}</Link>
-                  <p className="text-ptu-gold font-semibold mt-0.5">₹{item.product?.price}</p>
+                  <p className="text-ptu-gold font-semibold mt-0.5">
+                    {item.product?.isDigital && isPTU ? (
+                      <span className="flex items-center gap-1.5">
+                        <span className="line-through text-surface-400 text-sm">₹{item.product?.price}</span>
+                        <span>FREE</span>
+                      </span>
+                    ) : (
+                      `₹${item.product?.price}`
+                    )}
+                  </p>
                   <div className="flex items-center gap-2 mt-2">
                     <button type="button" onClick={() => updateQty(item.product?._id, (item.quantity || 1) - 1)} disabled={updating === item.product?._id} className="w-8 h-8 rounded-lg border border-surface-200 flex items-center justify-center hover:bg-surface-50 disabled:opacity-50">−</button>
                     <span className="w-8 text-center font-medium">{item.quantity}</span>
@@ -95,7 +110,9 @@ export default function Cart() {
                     <button type="button" onClick={() => remove(item.product?._id)} disabled={updating === item.product?._id} className="ml-2 text-sm text-red-600 hover:underline disabled:opacity-50">Remove</button>
                   </div>
                 </div>
-                <div className="text-right font-semibold text-surface-900">₹{(item.product?.price || 0) * (item.quantity || 0)}</div>
+                <div className="text-right font-semibold text-surface-900">
+                  ₹{(item.product?.isDigital && isPTU ? 0 : (item.product?.price || 0)) * (item.quantity || 0)}
+                </div>
               </motion.div>
             ))}
           </AnimatePresence>

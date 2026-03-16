@@ -11,6 +11,7 @@ export default function Checkout() {
   
   // Dummy payment states
   const [card, setCard] = useState({ number: '', expiry: '', cvc: '' });
+  const [isFree, setIsFree] = useState(false);
 
   // Pre-check if cart is empty
   useEffect(() => {
@@ -18,13 +19,18 @@ export default function Checkout() {
       if (!data.items || data.items.length === 0) {
         toast.error('Your cart is empty');
         navigate('/listings');
+      } else {
+        // Check if free
+        api.post('/payment/create-payment-intent').then(data => {
+          if (data.free) setIsFree(true);
+        }).catch(() => {});
       }
     });
   }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!card.number || !card.expiry || !card.cvc) {
+    if (!isFree && (!card.number || !card.expiry || !card.cvc)) {
       toast.error('Please enter complete payment details');
       return;
     }
@@ -33,10 +39,13 @@ export default function Checkout() {
     // Simulate payment gateway delay
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    try {
+     try {
       // paymentIntentId triggers the "paid" status in backend
-      await api.post('/orders', { shippingAddress: address, paymentIntentId: `dummy_tx_${Date.now()}` });
-      toast.success('Payment successful & Order placed!');
+      await api.post('/orders', { 
+        shippingAddress: address, 
+        paymentIntentId: isFree ? '' : `dummy_tx_${Date.now()}` 
+      });
+      toast.success(isFree ? 'Order placed successfully!' : 'Payment successful & Order placed!');
       window.dispatchEvent(new Event('cart-updated')); // refresh cart count
       navigate('/my-orders');
     } catch (err) {
@@ -60,42 +69,52 @@ export default function Checkout() {
               <input type="text" placeholder="Pincode" value={address.pincode} onChange={(e) => setAddress((a) => ({ ...a, pincode: e.target.value }))} className="px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none" required />
             </div>
           </div>
-          <div>
-            <h3 className="font-semibold text-surface-900 mb-3">Payment Information</h3>
-            <div className="p-4 rounded-xl border border-surface-200 bg-surface-50 space-y-4">
-              <input 
-                type="text" 
-                placeholder="Card Number" 
-                value={card.number} 
-                onChange={(e) => setCard(c => ({...c, number: e.target.value}))} 
-                className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none bg-white" 
-                maxLength="16"
-                required 
-              />
-              <div className="grid grid-cols-2 gap-4">
+          {!isFree && (
+            <div>
+              <h3 className="font-semibold text-surface-900 mb-3">Payment Information</h3>
+              <div className="p-4 rounded-xl border border-surface-200 bg-surface-50 space-y-4">
                 <input 
                   type="text" 
-                  placeholder="MM/YY" 
-                  value={card.expiry} 
-                  onChange={(e) => setCard(c => ({...c, expiry: e.target.value}))} 
+                  placeholder="Card Number" 
+                  value={card.number} 
+                  onChange={(e) => setCard(c => ({...c, number: e.target.value}))} 
                   className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none bg-white" 
-                  maxLength="5"
+                  maxLength="16"
                   required 
                 />
-                <input 
-                  type="text" 
-                  placeholder="CVC" 
-                  value={card.cvc} 
-                  onChange={(e) => setCard(c => ({...c, cvc: e.target.value}))} 
-                  className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none bg-white" 
-                  maxLength="3"
-                  required 
-                />
+                <div className="grid grid-cols-2 gap-4">
+                  <input 
+                    type="text" 
+                    placeholder="MM/YY" 
+                    value={card.expiry} 
+                    onChange={(e) => setCard(c => ({...c, expiry: e.target.value}))} 
+                    className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none bg-white" 
+                    maxLength="5"
+                    required 
+                  />
+                  <input 
+                    type="text" 
+                    placeholder="CVC" 
+                    value={card.cvc} 
+                    onChange={(e) => setCard(c => ({...c, cvc: e.target.value}))} 
+                    className="w-full px-4 py-2.5 rounded-lg border border-surface-200 focus:border-ptu-navy outline-none bg-white" 
+                    maxLength="3"
+                    required 
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
+          {isFree && (
+            <div className="p-4 rounded-xl border border-ptu-gold/30 bg-ptu-gold/5">
+              <p className="text-ptu-gold-dark font-medium flex items-center gap-2">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                PTU Student Benefit: This order is FREE!
+              </p>
+            </div>
+          )}
           <button type="submit" disabled={loading} className="w-full py-3 rounded-xl bg-ptu-navy text-white font-semibold hover:bg-ptu-navy-light disabled:opacity-50">
-            {loading ? 'Authorizing Payment…' : 'Pay & Place Order'}
+            {loading ? (isFree ? 'Processing…' : 'Authorizing Payment…') : (isFree ? 'Claim Now' : 'Pay & Place Order')}
           </button>
         </form>
       </div>

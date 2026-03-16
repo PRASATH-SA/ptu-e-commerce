@@ -20,6 +20,25 @@ export default function ProductDetail() {
     api.get(`/products/${id}`).then(setProduct).catch(() => setProduct(null)).finally(() => setLoading(false));
   }, [id]);
 
+  const handleDownload = async () => {
+    if (!user) {
+      toast.error('Please login to download');
+      navigate('/login');
+      return;
+    }
+    try {
+      const data = await api.get(`/products/${id}/download`);
+      if (data.downloadUrl) {
+        window.open(data.downloadUrl, '_blank');
+        toast.success('Starting download...');
+      } else {
+        toast.error('Download link not found');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Purchase required to download');
+    }
+  };
+
   const addToCart = async () => {
     if (!user) {
       toast.error('Please login to add to cart');
@@ -77,7 +96,14 @@ export default function ProductDetail() {
           <div>
             <span className="text-sm font-medium text-ptu-gold uppercase tracking-wide">{product.category}</span>
             <h1 className="font-display font-bold text-2xl sm:text-3xl text-surface-900 mt-1">{product.title}</h1>
-            <p className="text-2xl font-bold text-ptu-gold mt-2">₹{product.price}</p>
+            <div className="flex items-center gap-3 mt-2">
+              <p className="text-2xl font-bold text-ptu-gold">
+                {product.isDigital && user?.college?.toUpperCase().includes('PTU') ? 'FREE' : `₹${product.price}`}
+              </p>
+              {product.isDigital && user?.college?.toUpperCase().includes('PTU') && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-ptu-gold/10 text-ptu-gold uppercase tracking-wider">PTU Student Privilege</span>
+              )}
+            </div>
             <p className="text-surface-600 mt-4 whitespace-pre-wrap">{product.description}</p>
             {product.specification && (
               <div className="mt-4">
@@ -102,6 +128,12 @@ export default function ProductDetail() {
                 <button onClick={addToCart} disabled={adding} className="px-6 py-3 rounded-xl bg-ptu-navy text-white font-semibold hover:bg-ptu-navy-light disabled:opacity-50 transition-colors">
                   {adding ? 'Adding…' : 'Add to cart'}
                 </button>
+                {product.isDigital && (
+                  <button onClick={handleDownload} className="px-6 py-3 rounded-xl border-2 border-ptu-navy text-ptu-navy font-semibold hover:bg-ptu-navy hover:text-white transition-all flex items-center gap-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    Download Now
+                  </button>
+                )}
               </div>
             )}
             {isOwn && (

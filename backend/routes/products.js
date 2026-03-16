@@ -1,6 +1,7 @@
 import express from 'express';
 import { body, validationResult } from 'express-validator';
 import Product from '../models/Product.js';
+import Order from '../models/Order.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -75,8 +76,10 @@ router.post(
   [
     body('title').trim().notEmpty(),
     body('description').trim().notEmpty(),
-    body('category').isIn(['books', 'notes', 'reusable', 'chairs', 'table', 'others']),
+    body('category').isIn(['books', 'notes', 'question_papers', 'reusable', 'chairs', 'table', 'others']),
     body('price').toFloat().isFloat({ min: 0 }),
+    body('isDigital').optional().isBoolean(),
+    body('downloadUrl').optional().trim(),
     body('condition').optional().isIn(['new', 'like_new', 'good', 'fair']),
     body('location').optional().trim(),
   ],
@@ -115,6 +118,39 @@ router.delete('/:id', protect, adminOnly, async (req, res) => {
     product.status = 'removed';
     await product.save();
     res.json({ message: 'Product removed' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Protected: Get download link
+router.get('/:id/download', protect, async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    if (!product.isDigital || !product.downloadUrl) {
+      return res.status(400).json({ message: 'This product is not downloadable' });
+    }
+
+    // Check if PTU student
+    const isPTU = req.user.college && req.user.college.toUpperCase().includes('PTU');
+    
+    if (isPTU) {
+      return res.json({ downloadUrl: product.downloadUrl });
+    }
+
+    // Check if purchased
+    const order = await Order.findOne({
+      user: req.user._id,
+      'items.product': product._id,
+      paymentStatus: 'paid'
+    });
+
+    if (order) {
+      return res.json({ downloadUrl: product.downloadUrl });
+    }
+
+    res.status(403).json({ message: 'You must purchase this product to download it' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

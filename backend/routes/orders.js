@@ -38,14 +38,17 @@ router.post('/', protect, async (req, res) => {
     let subtotal = 0;
     for (const ci of cart.items) {
       if (!ci.product || ci.product.status !== 'active') continue;
+      const isPTU = req.user.college && req.user.college.toUpperCase().includes('PTU');
+      const actualPrice = (ci.product.isDigital && isPTU) ? 0 : ci.product.price;
       items.push({
         product: ci.product._id,
         title: ci.product.title,
-        price: ci.product.price,
+        price: actualPrice,
         quantity: ci.quantity,
         image: ci.product.images?.[0] || '',
+        isDigital: ci.product.isDigital || false,
       });
-      subtotal += ci.product.price * ci.quantity;
+      subtotal += actualPrice * ci.quantity;
     }
     if (!items.length) return res.status(400).json({ message: 'No valid items in cart' });
     const order = await Order.create({
@@ -53,8 +56,8 @@ router.post('/', protect, async (req, res) => {
       items,
       subtotal,
       paymentIntentId: paymentIntentId || '',
-      paymentStatus: paymentIntentId ? 'paid' : 'pending',
-      status: 'pending',
+      paymentStatus: (paymentIntentId || subtotal === 0) ? 'paid' : 'pending',
+      status: subtotal === 0 ? 'confirmed' : 'pending',
       shippingAddress: shippingAddress || {},
     });
     cart.items = [];

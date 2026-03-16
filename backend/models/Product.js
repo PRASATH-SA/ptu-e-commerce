@@ -4,9 +4,11 @@ const productSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
-    category: { type: String, enum: ['books', 'notes', 'reusable', 'chairs', 'table', 'others'], required: true },
+    category: { type: String, enum: ['books', 'notes', 'question_papers', 'reusable', 'chairs', 'table', 'others'], required: true },
     specification: { type: String },
     price: { type: Number, required: true, min: 0 },
+    isDigital: { type: Boolean, default: false },
+    downloadUrl: { type: String, default: '' },
     condition: { type: String, enum: ['new', 'like_new', 'good', 'fair'], default: 'good' },
     images: [{ type: String }],
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
